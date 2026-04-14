@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PassForge — Password Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0f1e;--bg2:#111827;--bg3:#1a2540;
+  --accent:#6366f1;--accent2:#8b5cf6;--green:#22c55e;
+  --red:#ef4444;--yellow:#f59e0b;--blue:#3b82f6;
+  --text:#f1f5f9;--muted:#94a3b8;--dim:#475569;
+  --border:rgba(255,255,255,0.08);--card:rgba(255,255,255,0.04);
+}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{max-width:660px;margin:0 auto;padding:28px 16px 60px}
+
+/* Logo */
+.logo{text-align:center;margin-bottom:28px}
+.logo h1{font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo p{font-size:.75rem;color:var(--dim);margin-top:4px;letter-spacing:.1em;text-transform:uppercase;font-family:'DM Mono',monospace}
+
+/* Panel */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:24px;margin-bottom:16px}
+.panel-title{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;font-family:'DM Mono',monospace;margin-bottom:16px}
+
+/* Length slider */
+.length-row{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.length-row label{font-size:.85rem;color:var(--muted);min-width:56px}
+.length-row input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:var(--bg3);outline:none}
+.length-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+.length-val{font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--accent);min-width:32px;text-align:right}
+
+/* Toggles */
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.toggle-btn{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;transition:all .2s;user-select:none}
+.toggle-btn.on{border-color:var(--accent);background:rgba(99,102,241,.1)}
+.toggle-dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--dim);flex-shrink:0;transition:all .2s;display:flex;align-items:center;justify-content:center;font-size:.7rem}
+.toggle-btn.on .toggle-dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggle-label{font-size:.85rem;font-weight:600}
+.toggle-sub{font-size:.68rem;color:var(--dim);font-family:'DM Mono',monospace;margin-top:1px}
+
+/* Exclude input */
+.exclude-row{margin-bottom:20px}
+.exclude-row label{font-size:.78rem;color:var(--muted);display:block;margin-bottom:6px}
+.exclude-row input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'DM Mono',monospace;font-size:14px;color:var(--text);outline:none;transition:border .2s}
+.exclude-row input:focus{border-color:var(--accent)}
+.exclude-row input::placeholder{color:var(--dim)}
+
+/* Count row */
+.count-row{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.count-row label{font-size:.85rem;color:var(--muted)}
+.count-row select{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:8px 12px;color:var(--text);font-family:'Syne',sans-serif;font-size:.85rem;outline:none;cursor:pointer}
+
+/* Generate button */
+.btn-generate{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:14px;padding:15px;font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;cursor:pointer;letter-spacing:.04em;transition:opacity .2s,transform .15s}
+.btn-generate:hover{opacity:.9;transform:scale(1.01)}
+.btn-generate:active{transform:scale(.98)}
+
+/* Results */
+.results{display:flex;flex-direction:column;gap:10px}
+.pwd-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:16px 18px;transition:border .2s}
+.pwd-card:hover{border-color:rgba(99,102,241,.3)}
+.pwd-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pwd-text{flex:1;font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;word-break:break-all;line-height:1.6;color:var(--text)}
+.btn-copy{background:var(--bg3);color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:7px 14px;font-family:'DM Mono',monospace;font-size:.75rem;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.btn-copy:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-copy.copied{background:var(--green);color:#fff;border-color:var(--green)}
+
+/* Strength bar */
+.strength-row{display:flex;align-items:center;gap:10px}
+.strength-bar{flex:1;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.strength-fill{height:100%;border-radius:3px;transition:width .5s ease,background .5s}
+.strength-label{font-size:.72rem;font-family:'DM Mono',monospace;font-weight:700;min-width:52px;text-align:right}
+.s-weak{color:var(--red)} .s-fair{color:var(--yellow)} .s-good{color:var(--blue)} .s-strong{color:var(--green)}
+.strength-tips{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+.tip{font-size:.65rem;background:rgba(239,68,68,.12);color:#fca5a5;border-radius:6px;padding:2px 8px;font-family:'DM Mono',monospace}
+
+/* Custom checker */
+.checker-input{display:flex;gap:8px;margin-bottom:12px}
+.checker-input input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'DM Mono',monospace;font-size:14px;color:var(--text);outline:none;transition:border .2s}
+.checker-input input:focus{border-color:var(--accent)}
+.checker-input input::placeholder{color:var(--dim)}
+
+/* Copy all */
+.btn-copyall{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:8px 16px;font-family:'DM Mono',monospace;font-size:.75rem;cursor:pointer;transition:all .2s;margin-bottom:12px}
+.btn-copyall:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Status */
+.status{text-align:center;font-size:.82rem;color:var(--red);min-height:24px;padding:4px}
+.loader{text-align:center;padding:20px;color:var(--muted);font-size:.85rem;display:none}
+.spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:480px){.toggles{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="logo">
+    <h1>🔐 PassForge</h1>
+    <p>Advanced Secure Password Generator</p>
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="panel">
+    <div class="panel-title">Password Settings</div>
+
+    <!-- Length -->
+    <div class="length-row">
+      <label>Length</label>
+      <input type="range" id="lengthSlider" min="4" max="64" value="16" oninput="document.getElementById('lengthVal').textContent=this.value"/>
+      <span class="length-val" id="lengthVal">16</span>
+    </div>
+
+    <!-- Character Types -->
+    <div class="panel-title">Character Types</div>
+    <div class="toggles">
+      <div class="toggle-btn on" id="tog-upper" onclick="toggle('upper')">
+        <div class="toggle-dot" id="dot-upper">✓</div>
+        <div><div class="toggle-label">Uppercase</div><div class="toggle-sub">A B C ... Z</div></div>
+      </div>
+      <div class="toggle-btn on" id="tog-lower" onclick="toggle('lower')">
+        <div class="toggle-dot" id="dot-lower">✓</div>
+        <div><div class="toggle-label">Lowercase</div><div class="toggle-sub">a b c ... z</div></div>
+      </div>
+      <div class="toggle-btn on" id="tog-digits" onclick="toggle('digits')">
+        <div class="toggle-dot" id="dot-digits">✓</div>
+        <div><div class="toggle-label">Numbers</div><div class="toggle-sub">0 1 2 ... 9</div></div>
+      </div>
+      <div class="toggle-btn on" id="tog-symbols" onclick="toggle('symbols')">
+        <div class="toggle-dot" id="dot-symbols">✓</div>
+        <div><div class="toggle-label">Symbols</div><div class="toggle-sub">! @ # $ % ^ &</div></div>
+      </div>
+    </div>
+
+    <!-- Exclude -->
+    <div class="exclude-row">
+      <label>Exclude characters (optional)</label>
+      <input type="text" id="excludeInput" placeholder="e.g.  0 O l 1  (to avoid confusing characters)"/>
+    </div>
+
+    <!-- Count -->
+    <div class="count-row">
+      <label>Generate</label>
+      <select id="countSelect">
+        <option value="1">1 password</option>
+        <option value="3">3 passwords</option>
+        <option value="5" selected>5 passwords</option>
+        <option value="10">10 passwords</option>
+      </select>
+      <label>at once</label>
+    </div>
+
+    <div class="status" id="status"></div>
+    <button class="btn-generate" onclick="generate()">⚡ Generate Passwords</button>
+  </div>
+
+  <!-- Results -->
+  <div id="resultsPanel" style="display:none">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="panel-title" style="margin:0">Generated Passwords</div>
+        <button class="btn-copyall" onclick="copyAll()">Copy All</button>
+      </div>
+      <div class="loader" id="loader"><div class="spinner"></div>Generating...</div>
+      <div class="results" id="results"></div>
+    </div>
+  </div>
+
+  <!-- Strength Checker -->
+  <div class="panel">
+    <div class="panel-title">Password Strength Checker</div>
+    <div class="checker-input">
+      <input type="password" id="checkInput" placeholder="Type or paste any password to check its strength..." oninput="checkStrength()"/>
+    </div>
+    <div id="checkResult" style="display:none">
+      <div class="strength-row">
+        <div class="strength-bar"><div class="strength-fill" id="checkBar"></div></div>
+        <span class="strength-label" id="checkLabel"></span>
+      </div>
+      <div class="strength-tips" id="checkTips"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+const state = {upper:true, lower:true, digits:true, symbols:true};
+
+function toggle(key){
+  state[key] = !state[key];
+  const btn = document.getElementById('tog-'+key);
+  const dot = document.getElementById('dot-'+key);
+  btn.classList.toggle('on', state[key]);
+  dot.textContent = state[key] ? '✓' : '';
+}
+
+function setStatus(msg, err=true){
+  const s = document.getElementById('status');
+  s.textContent = msg;
+  s.style.color = err ? 'var(--red)' : 'var(--green)';
+}
+
+function strengthColor(level){
+  return {Weak:'var(--red)',Fair:'var(--yellow)',Good:'var(--blue)',Strong:'var(--green)'}[level]||'var(--dim)';
+}
+function strengthPct(score,max){return Math.round((score/max)*100)+'%'}
+
+function renderStrength(el_bar, el_label, el_tips, s){
+  el_bar.style.width = strengthPct(s.score, s.max);
+  el_bar.style.background = strengthColor(s.level);
+  el_label.textContent = s.level;
+  el_label.style.color = strengthColor(s.level);
+  el_tips.innerHTML = s.tips.map(t=>`<span class="tip">⚠ ${t}</span>`).join('');
+}
+
+async function generate(){
+  const length  = parseInt(document.getElementById('lengthSlider').value);
+  const exclude = document.getElementById('excludeInput').value;
+  const count   = parseInt(document.getElementById('countSelect').value);
+
+  if(!state.upper && !state.lower && !state.digits && !state.symbols){
+    setStatus('Please enable at least one character type.');
+    return;
+  }
+  setStatus('');
+  document.getElementById('resultsPanel').style.display = 'block';
+  document.getElementById('loader').style.display = 'block';
+  document.getElementById('results').innerHTML = '';
+
+  try{
+    const res = await fetch(`${API}/generate`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        length, count, exclude,
+        uppercase: state.upper,
+        lowercase: state.lower,
+        digits:    state.digits,
+        symbols:   state.symbols
+      })
+    });
+    const data = await res.json();
+    document.getElementById('loader').style.display = 'none';
+    if(data.error){ setStatus(data.error); return; }
+    renderResults(data.passwords);
+  } catch(e){
+    document.getElementById('loader').style.display = 'none';
+    setStatus('Cannot connect to backend. Make sure backend/app.py is running.');
+  }
+}
+
+function renderResults(passwords){
+  const container = document.getElementById('results');
+  container.innerHTML = passwords.map((p, i) => {
+    const s = p.strength;
+    const color = strengthColor(s.level);
+    const pct = strengthPct(s.score, s.max);
+    const tips = s.tips.map(t=>`<span class="tip">⚠ ${t}</span>`).join('');
+    return `
+    <div class="pwd-card" id="card-${i}">
+      <div class="pwd-top">
+        <div class="pwd-text" id="pwd-${i}">${escHtml(p.password)}</div>
+        <button class="btn-copy" id="copybtn-${i}" onclick="copyPwd(${i}, '${escAttr(p.password)}')">Copy</button>
+      </div>
+      <div class="strength-row">
+        <div class="strength-bar"><div class="strength-fill" style="width:${pct};background:${color}"></div></div>
+        <span class="strength-label" style="color:${color}">${s.level}</span>
+      </div>
+      ${tips ? `<div class="strength-tips">${tips}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function escHtml(str){ return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(str){ return str.replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+async function copyPwd(i, pwd){
+  try{
+    await navigator.clipboard.writeText(pwd);
+    const btn = document.getElementById('copybtn-'+i);
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('copied'); }, 2000);
+  } catch(e){ alert('Copy failed. Please copy manually.'); }
+}
+
+async function copyAll(){
+  const pwds = [];
+  document.querySelectorAll('[id^="pwd-"]').forEach(el => pwds.push(el.textContent));
+  if(!pwds.length) return;
+  try{
+    await navigator.clipboard.writeText(pwds.join('\n'));
+    const btn = document.querySelector('.btn-copyall');
+    btn.textContent = '✓ All Copied!';
+    btn.style.color = 'var(--green)';
+    setTimeout(()=>{ btn.textContent='Copy All'; btn.style.color=''; }, 2000);
+  } catch(e){ alert('Copy failed.'); }
+}
+
+let checkTimer;
+function checkStrength(){
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(async ()=>{
+    const pwd = document.getElementById('checkInput').value;
+    const res = document.getElementById('checkResult');
+    if(!pwd){ res.style.display='none'; return; }
+    try{
+      const r = await fetch(`${API}/strength`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({password: pwd})
+      });
+      const s = await r.json();
+      res.style.display = 'block';
+      renderStrength(
+        document.getElementById('checkBar'),
+        document.getElementById('checkLabel'),
+        document.getElementById('checkTips'),
+        s
+      );
+    } catch(e){
+      // backend not running, do client-side basic check
+      res.style.display = 'block';
+      const score = [pwd.length>=8, pwd.length>=12, /[a-z]/.test(pwd), /[A-Z]/.test(pwd), /[0-9]/.test(pwd), /[^a-zA-Z0-9]/.test(pwd)].filter(Boolean).length;
+      const level = score<=2?'Weak':score<=3?'Fair':score<=4?'Good':'Strong';
+      document.getElementById('checkBar').style.width = (score/6*100)+'%';
+      document.getElementById('checkBar').style.background = strengthColor(level);
+      document.getElementById('checkLabel').textContent = level;
+      document.getElementById('checkLabel').style.color = strengthColor(level);
+      document.getElementById('checkTips').innerHTML = '';
+    }
+  }, 300);
+}
+
+// Generate on load
+window.addEventListener('load', generate);
+</script>
+</body>
+</html>
